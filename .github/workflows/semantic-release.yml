@@ -1,0 +1,47 @@
+name: Semantic Release
+
+# Releases from conventional commits: "fix:" patch, "feat:" minor, "feat!:" or "fix!:" major.
+
+on:
+  workflow_call:
+    secrets:
+      RENOVATE_GITHUB_TOKEN:
+        description: "Bot account PAT used to push release tag and create release."
+        required: true
+
+jobs:
+  release:
+    name: Release
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+
+      - name: Release
+        env:
+          GITHUB_TOKEN: ${{ secrets.RENOVATE_GITHUB_TOKEN }}
+        run: |
+          RELEASE_BRANCH=$(git rev-parse --abbrev-ref HEAD)
+          cat > .releaserc <<EOF
+          {
+            "branches": ["${RELEASE_BRANCH}"],
+            "plugins": [
+              ["@semantic-release/commit-analyzer", { "preset": "conventionalcommits" }],
+              ["@semantic-release/release-notes-generator", { "preset": "conventionalcommits" }],
+              ["@semantic-release/github", { "successComment": false, "failTitle": false }]
+            ]
+          }
+          EOF
+          npx --yes --package conventional-changelog-conventionalcommits --package semantic-release -- semantic-release
