@@ -23,7 +23,7 @@ jobs:
           node-version: 24
 
       - name: Install Renovate
-        run: npm install --no-save renovate
+        run: npm install --no-save --ignore-scripts "renovate@$(tr -d '[:space:]' < .renovate-version)"
 
       - name: Validate preset files
         shell: bash {0}

@@ -273,6 +273,66 @@ together, rather than drifting independently.
 6. Dispatch the workflow manually once and check the resulting
    commits show as **Verified** and authored by the bot account.
 
+## Semantic release
+
+`.github/workflows/semantic-release.yml` is a reusable workflow
+that runs [semantic-release](https://semantic-release.gitbook.io/)
+against the calling repository. It creates a GitHub release and
+tag from the
+[conventional commits](https://www.conventionalcommits.org/) on
+the branch it runs on:
+
+| Commit message                                | Release                 |
+| --------------------------------------------- | ----------------------- |
+| `fix: ...`, `fix(deps): ...`, `perf: ...`     | Patch, e.g. 1.2.3→1.2.4 |
+| `feat: ...`                                   | Minor, e.g. 1.2.3→1.3.0 |
+| `feat!: ...`, `fix!: ...`                     | Major, e.g. 1.2.3→2.0.0 |
+| Any type with a `BREAKING CHANGE:` footer     | Major                   |
+| `chore:`, `docs:`, `ci:`, `refactor:`, etc.   | None                    |
+| Anything else, e.g. `My Commit`           | None                    |
+
+The release is created with the calling repository's
+`RENOVATE_GITHUB_TOKEN` secret rather than `GITHUB_TOKEN`,
+because events created with `GITHUB_TOKEN` do not trigger
+workflows. With the PAT, a published release can trigger
+deployments in the calling repository. The PAT needs repository
+Contents read and write, and Issues and Pull requests read and
+write so that released pull requests can be labelled.
+
+To release from Renovate updates, set the repository's Renovate
+config to use semantic commits with a type that creates a
+release, e.g. `fix`.
+
+A caller, e.g. `.github/workflows/release.yml`:
+
+```yaml
+name: Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  release:
+    name: Release
+    permissions:
+      contents: read
+    uses: nationalarchives/renovate-config/.github/workflows/semantic-release.yml@main
+    secrets:
+      RENOVATE_GITHUB_TOKEN: ${{ secrets.RENOVATE_GITHUB_TOKEN }}
+```
+
+Deployment workflows in the caller then trigger on the release:
+
+```yaml
+on:
+  release:
+    types: [published]
+```
+
 ## Opting out or overriding
 
 Because every manager preset is pulled in transitively from
