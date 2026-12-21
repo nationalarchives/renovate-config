@@ -9,9 +9,11 @@
     "github>nationalarchives/renovate-config:public-terraform-modules",
     "github>nationalarchives/renovate-config:internal-terraform-modules"
   ],
-  "dependencyDashboard": true,
-  "dependencyDashboardTitle": "Dependency Dashboard",
-  "dependencyDashboardLabels": ["dependencies"],
+  "dependencyDashboard": {
+    "enabled": true,
+    "title": "Dependency Dashboard",
+    "labels": ["dependencies"]
+  },
   "labels": ["dependencies"],
   "platformAutomerge": true,
   "prHourlyLimit": 0,
